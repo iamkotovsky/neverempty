@@ -1,0 +1,22 @@
+[package]
+name = "neverempty"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Non-empty slice and Vec types that deref to the standard ones, with no_std support"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/iamkotovsky/neverempty"
+readme = "README.md"
+keywords = ["non-empty", "nonempty", "vec", "slice", "no_std"]
+categories = ["data-structures", "no-std", "rust-patterns"]
+include = ["/src", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+[dependencies]
+
+[features]
+default = ["alloc"]
+## Enables `NonEmptyVec` and the `ne_vec!` macro.
+alloc = []
+
+[package.metadata.docs.rs]
+all-features = true
