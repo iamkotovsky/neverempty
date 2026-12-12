@@ -366,4 +366,40 @@ mod tests {
 
         assert_eq!(ne_vec![1, 2].into_ne_iter().max(), 2);
     }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn map_calls_in_order_with_state() {
+        use crate::{NonEmptyVec, ne_vec};
+
+        let mut seen = 0;
+        let v: NonEmptyVec<_> = ne_vec!['a', 'b', 'c']
+            .into_ne_iter()
+            .map(|c| {
+                seen += 1;
+                (seen, c)
+            })
+            .collect();
+        assert_eq!(v, [(1, 'a'), (2, 'b'), (3, 'c')]);
+    }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn collect_panic_drops_everything_once() {
+        use crate::{NonEmptyVec, ne_vec};
+        use std::string::ToString;
+
+        // Under Miri this catches leaks and double drops if `map` panics
+        // halfway through an in-place collect.
+        let v = ne_vec!["a".to_string(), "b".to_string(), "c".to_string()];
+        let result = std::panic::catch_unwind(|| {
+            v.into_ne_iter()
+                .map(|s| {
+                    assert_ne!(s, "b");
+                    s + "!"
+                })
+                .collect::<NonEmptyVec<_>>()
+        });
+        assert!(result.is_err());
+    }
 }

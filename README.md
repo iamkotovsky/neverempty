@@ -73,8 +73,7 @@ assert_eq!((lens, longest.as_str()), (ne_vec![3, 2], "ann"));
   `Option` (`max`, `min`, `reduce`, `last`, `count`, ...) and `collect` into
   `NonEmptyVec` or a smart pointer. It deliberately isn't an `Iterator`, since
   `next` could empty it; `into_inner()` gives the std iterator back for
-  `filter` and friends. For the common case, `NonEmptyVec::map` and
-  `NonEmptySlice::map` are shortcuts.
+  `filter` and friends.
 - **`no_std`.** `NonEmptySlice` and `NonEmptyIter` need only `core`.
   `NonEmptyVec`, the smart pointers and `collect` need `alloc`.
 - **Tested under [Miri](https://github.com/rust-lang/miri).**
