@@ -79,6 +79,34 @@ impl<T> NonEmptyVec<T> {
         Some(Self::from_first_and_rest(first, iter))
     }
 
+    /// Applies `f` to every element, keeping the vector non-empty.
+    ///
+    /// Like [`array::map`](https://doc.rust-lang.org/std/primitive.array.html#method.map),
+    /// this exists because `iter().map(f).collect()` can't return a
+    /// `NonEmptyVec`. To map by reference without consuming the vector, use
+    /// `v.as_slice().map(f)`, which calls [`NonEmptySlice::map`].
+    ///
+    /// ```
+    /// use neverempty::ne_vec;
+    ///
+    /// let v = ne_vec![1, 2, 3].map(|n| n * 10);
+    /// assert_eq!(v, [10, 20, 30]);
+    /// ```
+    ///
+    /// `v.map(f)` consumes `v`, so using it afterwards doesn't compile:
+    ///
+    /// ```compile_fail,E0382
+    /// let v = neverempty::ne_vec!["a".to_string()];
+    /// let lens = v.map(|s| s.len());
+    /// assert_eq!(v.len().get(), 1);
+    /// ```
+    pub fn map<U>(self, f: impl FnMut(T) -> U) -> NonEmptyVec<U> {
+        // `map` keeps the length, so the result is non-empty. Collecting from
+        // `Vec::into_iter` lets std reuse the allocation when `T` and `U` have
+        // compatible layouts.
+        NonEmptyVec(self.0.into_iter().map(f).collect())
+    }
+
     /// Returns `None` if `vec` is empty.
     pub fn from_vec(vec: Vec<T>) -> Option<Self> {
         if vec.is_empty() { None } else { Some(Self(vec)) }
@@ -288,6 +316,29 @@ impl<T> Borrow<[T]> for NonEmptyVec<T> {
     }
 }
 
+impl<T> NonEmptySlice<T> {
+    /// Applies `f` to a reference to every element, collecting the results
+    /// into a new `NonEmptyVec`.
+    ///
+    /// On a `NonEmptyVec`, `v.map(f)` resolves to the consuming
+    /// [`NonEmptyVec::map`] instead, because inherent methods on the outer
+    /// type win over methods reached through deref. Borrow explicitly with
+    /// `v.as_slice().map(f)`, like `Option::as_ref().map(f)`.
+    ///
+    /// ```
+    /// use neverempty::ne_vec;
+    ///
+    /// let names = ne_vec!["ab".to_string(), "c".to_string()];
+    /// let lens = names.as_slice().map(String::len);
+    /// assert_eq!(lens, [2, 1]);
+    /// assert_eq!(names.len().get(), 2); // still usable
+    /// ```
+    pub fn map<U>(&self, f: impl FnMut(&T) -> U) -> NonEmptyVec<U> {
+        // `map` keeps the length, so the result is non-empty.
+        NonEmptyVec(self.iter().map(f).collect())
+    }
+}
+
 /// Makes `ne_slice.to_owned()` return a `NonEmptyVec` and enables
 /// `Cow<NonEmptySlice<T>>`, like `[T]` / `Vec<T>` in std.
 impl<T: Clone> ToOwned for NonEmptySlice<T> {
@@ -481,5 +532,46 @@ mod tests {
         }
         assert_eq!((&v).into_iter().sum::<i32>(), 30);
         assert_eq!(v.into_iter().collect::<Vec<_>>(), std::vec![10, 20]);
+    }
+
+    #[test]
+    fn map_changes_the_element_type() {
+        let v: NonEmptyVec<String> = ne_vec![1, 22].map(|n| n.to_string());
+        assert_eq!(v, ["1", "22"]);
+        assert_eq!(*v.first(), "1");
+    }
+
+    #[test]
+    fn slice_map_borrows() {
+        let v = ne_vec!["a".to_string(), "bc".to_string()];
+        assert_eq!(v.as_slice().map(String::len), [1, 2]);
+        assert_eq!(v.as_slice().map(|s| s.to_uppercase()), ["A", "BC"]);
+
+        let boxed: Box<NonEmptySlice<String>> = v.into_boxed_slice();
+        assert_eq!(boxed.map(String::len), [1, 2]); // through Box's deref, borrows
+        assert_eq!(boxed.len().get(), 2);
+    }
+
+    #[test]
+    fn map_calls_in_order_with_state() {
+        let mut seen = 0;
+        let v = ne_vec!['a', 'b', 'c'].map(|c| {
+            seen += 1;
+            (seen, c)
+        });
+        assert_eq!(v, [(1, 'a'), (2, 'b'), (3, 'c')]);
+    }
+
+    #[test]
+    fn map_panic_drops_everything_once() {
+        // Under Miri this catches leaks and double drops if `f` panics halfway.
+        let v = ne_vec!["a".to_string(), "b".to_string(), "c".to_string()];
+        let result = std::panic::catch_unwind(|| {
+            v.map(|s| {
+                assert_ne!(s, "b");
+                s + "!"
+            })
+        });
+        assert!(result.is_err());
     }
 }
