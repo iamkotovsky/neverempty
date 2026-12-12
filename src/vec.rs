@@ -26,7 +26,7 @@ use crate::{EmptyError, NonEmptySlice};
 /// assert_eq!(v.pop(), None); // the last element is never removed
 /// assert_eq!(*v.first(), 1);
 /// ```
-// Invariant: the inner `Vec` is never empty. `as_slice` relies on it with
+// Invariant: the inner `Vec` is never empty. `as_ne_slice` relies on it with
 // `unsafe`, so every method that can shrink the vector is part of the safety
 // boundary. The field must stay private and the inner `Vec` must never be
 // handed out mutably.
@@ -92,12 +92,27 @@ impl<T> NonEmptyVec<T> {
         Self(vec)
     }
 
-    pub fn as_slice(&self) -> &NonEmptySlice<T> {
+    /// Returns the elements as a plain slice, like [`Vec::as_slice`].
+    pub fn as_slice(&self) -> &[T] {
+        &self.0
+    }
+
+    /// Returns the elements as a plain mutable slice, like
+    /// [`Vec::as_mut_slice`].
+    pub fn as_mut_slice(&mut self) -> &mut [T] {
+        &mut self.0
+    }
+
+    /// Returns the elements as a non-empty slice. This is also what `Deref`
+    /// gives.
+    pub fn as_ne_slice(&self) -> &NonEmptySlice<T> {
         // SAFETY: the vector is never empty.
         unsafe { NonEmptySlice::new_unchecked(&self.0) }
     }
 
-    pub fn as_mut_slice(&mut self) -> &mut NonEmptySlice<T> {
+    /// Returns the elements as a mutable non-empty slice. This is also what
+    /// `DerefMut` gives.
+    pub fn as_mut_ne_slice(&mut self) -> &mut NonEmptySlice<T> {
         // SAFETY: the vector is never empty.
         unsafe { NonEmptySlice::new_mut_unchecked(&mut self.0) }
     }
@@ -216,7 +231,7 @@ impl<T> NonEmptyVec<T> {
 ///
 /// ```
 /// let v = neverempty::ne_vec![1, 2, 3];
-/// assert_eq!(v.len().get(), 3);
+/// assert_eq!(v.len(), 3);
 /// ```
 ///
 /// ```compile_fail
@@ -233,13 +248,13 @@ impl<T> Deref for NonEmptyVec<T> {
     type Target = NonEmptySlice<T>;
 
     fn deref(&self) -> &NonEmptySlice<T> {
-        self.as_slice()
+        self.as_ne_slice()
     }
 }
 
 impl<T> DerefMut for NonEmptyVec<T> {
     fn deref_mut(&mut self) -> &mut NonEmptySlice<T> {
-        self.as_mut_slice()
+        self.as_mut_ne_slice()
     }
 }
 
@@ -288,13 +303,21 @@ impl<T> Borrow<[T]> for NonEmptyVec<T> {
     }
 }
 
+impl<T: Clone> NonEmptySlice<T> {
+    /// Copies the elements into a new `NonEmptyVec`. `to_vec()`, from `[T]`,
+    /// gives a plain `Vec` instead.
+    pub fn to_ne_vec(&self) -> NonEmptyVec<T> {
+        NonEmptyVec(self.as_slice().to_vec())
+    }
+}
+
 /// Makes `ne_slice.to_owned()` return a `NonEmptyVec` and enables
 /// `Cow<NonEmptySlice<T>>`, like `[T]` / `Vec<T>` in std.
 impl<T: Clone> ToOwned for NonEmptySlice<T> {
     type Owned = NonEmptyVec<T>;
 
     fn to_owned(&self) -> NonEmptyVec<T> {
-        NonEmptyVec(self.as_slice().to_vec())
+        self.to_ne_vec()
     }
 }
 
@@ -407,7 +430,7 @@ mod tests {
         let mut v = ne_vec![3, 1, 2];
         v.sort(); // from `[T]`
         assert_eq!(*v.first(), 1); // from `NonEmptySlice<T>`
-        assert_eq!(v.len().get(), 3);
+        assert_eq!(v.len(), 3);
         assert_eq!(v[1], 2);
     }
 

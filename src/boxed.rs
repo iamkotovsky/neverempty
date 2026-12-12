@@ -1,5 +1,5 @@
 use alloc::boxed::Box;
-use alloc::vec;
+use alloc::vec::{self, Vec};
 
 use crate::{EmptyError, NonEmptySlice, NonEmptyVec};
 
@@ -37,23 +37,36 @@ impl<T> NonEmptySlice<T> {
         unsafe { Box::from_raw(raw) }
     }
 
+    /// Converts into a plain `Vec`, like `<[T]>::into_vec`. Free: no copy,
+    /// no reallocation.
+    pub fn into_vec(self: Box<Self>) -> Vec<T> {
+        self.into_boxed_slice().into_vec()
+    }
+
     /// Converts into a `NonEmptyVec`. Free: no copy, no reallocation.
-    pub fn into_vec(self: Box<Self>) -> NonEmptyVec<T> {
+    pub fn into_ne_vec(self: Box<Self>) -> NonEmptyVec<T> {
         // SAFETY: the box is non-empty, so the vector is too.
-        unsafe { NonEmptyVec::from_vec_unchecked(self.into_boxed_slice().into_vec()) }
+        unsafe { NonEmptyVec::from_vec_unchecked(self.into_vec()) }
     }
 }
 
 impl<T> NonEmptyVec<T> {
+    /// Converts into a plain boxed slice, like [`Vec::into_boxed_slice`].
+    ///
+    /// [`Vec::into_boxed_slice`]: alloc::vec::Vec::into_boxed_slice
+    pub fn into_boxed_slice(self) -> Box<[T]> {
+        self.into_vec().into_boxed_slice()
+    }
+
     /// Converts into a boxed non-empty slice.
     ///
     /// Like [`Vec::into_boxed_slice`], this drops any excess capacity, which
     /// may reallocate.
     ///
     /// [`Vec::into_boxed_slice`]: alloc::vec::Vec::into_boxed_slice
-    pub fn into_boxed_slice(self) -> Box<NonEmptySlice<T>> {
+    pub fn into_ne_boxed_slice(self) -> Box<NonEmptySlice<T>> {
         // SAFETY: the vector is non-empty, so the boxed slice is too.
-        unsafe { NonEmptySlice::from_boxed_slice_unchecked(self.into_vec().into_boxed_slice()) }
+        unsafe { NonEmptySlice::from_boxed_slice_unchecked(self.into_boxed_slice()) }
     }
 }
 
@@ -69,13 +82,13 @@ impl<T> TryFrom<Box<[T]>> for Box<NonEmptySlice<T>> {
 
 impl<T> From<NonEmptyVec<T>> for Box<NonEmptySlice<T>> {
     fn from(vec: NonEmptyVec<T>) -> Self {
-        vec.into_boxed_slice()
+        vec.into_ne_boxed_slice()
     }
 }
 
 impl<T: Clone> From<&NonEmptySlice<T>> for Box<NonEmptySlice<T>> {
     fn from(slice: &NonEmptySlice<T>) -> Self {
-        NonEmptyVec::from(slice).into_boxed_slice()
+        NonEmptyVec::from(slice).into_ne_boxed_slice()
     }
 }
 
@@ -87,7 +100,7 @@ impl<T: Clone> From<&NonEmptySlice<T>> for Box<NonEmptySlice<T>> {
 impl<T, const N: usize> From<[T; N]> for Box<NonEmptySlice<T>> {
     fn from(array: [T; N]) -> Self {
         // `NonEmptyVec::from` rejects `N == 0`.
-        NonEmptyVec::from(array).into_boxed_slice()
+        NonEmptyVec::from(array).into_ne_boxed_slice()
     }
 }
 
@@ -113,7 +126,7 @@ impl<T> From<Box<NonEmptySlice<T>>> for Box<[T]> {
 
 impl<T> From<Box<NonEmptySlice<T>>> for NonEmptyVec<T> {
     fn from(boxed: Box<NonEmptySlice<T>>) -> Self {
-        boxed.into_vec()
+        boxed.into_ne_vec()
     }
 }
 
@@ -143,18 +156,25 @@ mod tests {
 
     #[test]
     fn from_vec_and_back() {
-        let b = ne_vec![1, 2, 3].into_boxed_slice();
+        let b = ne_vec![1, 2, 3].into_ne_boxed_slice();
         assert_eq!(*b.first(), 1); // derefs through Box to NonEmptySlice
-        let mut v = b.into_vec();
+        let mut v = b.clone().into_ne_vec();
         v.push(4);
-        assert_eq!(v, [1, 2, 3, 4][..]);
+        assert_eq!(v, [1, 2, 3, 4]);
+
+        // Plain names give plain std types.
+        let plain: Vec<i32> = b.clone().into_vec();
+        let boxed: Box<[i32]> = b.into_boxed_slice();
+        assert_eq!((plain, boxed), (std::vec![1, 2, 3], Box::from([1, 2, 3])));
+        let boxed: Box<[i32]> = ne_vec![1].into_boxed_slice();
+        assert_eq!(*boxed, [1]);
     }
 
     #[test]
-    fn into_boxed_slice_drops_excess_capacity() {
+    fn into_ne_boxed_slice_drops_excess_capacity() {
         let mut v = ne_vec![1];
         v.reserve(100);
-        assert_eq!(v.into_boxed_slice().into_vec().capacity(), 1);
+        assert_eq!(v.into_ne_boxed_slice().into_ne_vec().capacity(), 1);
     }
 
     #[test]

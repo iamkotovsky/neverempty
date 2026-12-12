@@ -16,6 +16,10 @@ use crate::EmptyError;
 /// non-emptiness ([`first`], [`last`], [`split_first`], ...) are shadowed by
 /// versions that don't return `Option`.
 ///
+/// Naming rule: methods with std names return std types (`as_slice` gives
+/// `&[T]`, `len` a `usize`), and `ne_` methods return non-empty types
+/// (`ne_len`, `ne_iter`, `to_ne_vec`, ...).
+///
 /// ```
 /// use neverempty::NonEmptySlice;
 ///
@@ -97,10 +101,12 @@ impl<T> NonEmptySlice<T> {
         &mut self.0
     }
 
-    /// Returns the number of elements, which is never zero.
-    // `is_empty` comes from `[T]` and is always `false`.
-    #[allow(clippy::len_without_is_empty)]
-    pub const fn len(&self) -> NonZero<usize> {
+    /// Returns the number of elements as a [`NonZero`].
+    ///
+    /// `len()` comes from `[T]` and returns a plain `usize`, like std. Use
+    /// this when the guarantee helps, for example to divide without a
+    /// division-by-zero check: `sum / s.ne_len()`.
+    pub const fn ne_len(&self) -> NonZero<usize> {
         // SAFETY: the slice is never empty.
         unsafe { NonZero::new_unchecked(self.0.len()) }
     }
@@ -259,7 +265,9 @@ mod tests {
     #[test]
     fn accessors() {
         let ne = NonEmptySlice::new(&[1, 2, 3]).unwrap();
-        assert_eq!(ne.len().get(), 3);
+        assert_eq!(ne.len(), 3);
+        assert_eq!(ne.ne_len().get(), 3);
+        assert_eq!(6 / ne.ne_len(), 2);
         assert_eq!(*ne.first(), 1);
         assert_eq!(*ne.last(), 3);
         assert_eq!(ne.split_first(), (&1, &[2, 3][..]));

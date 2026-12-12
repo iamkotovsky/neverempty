@@ -230,7 +230,7 @@ mod alloc_impls {
         /// Like [`into_iter`](IntoIterator::into_iter) on a box, but returns a
         /// [`NonEmptyIter`].
         pub fn into_ne_iter(self: Box<Self>) -> NonEmptyIter<vec::IntoIter<T>> {
-            self.into_vec().into_ne_iter()
+            self.into_ne_vec().into_ne_iter()
         }
     }
 
@@ -247,7 +247,7 @@ mod alloc_impls {
 
     impl<T> FromNonEmptyIterator<T> for Box<NonEmptySlice<T>> {
         fn from_ne_iter<I: Iterator<Item = T>>(iter: NonEmptyIter<I>) -> Self {
-            NonEmptyVec::from_ne_iter(iter).into_boxed_slice()
+            NonEmptyVec::from_ne_iter(iter).into_ne_boxed_slice()
         }
     }
 

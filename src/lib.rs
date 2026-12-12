@@ -8,7 +8,12 @@
 //! Both deref to the standard types (`NonEmptyVec<T> → NonEmptySlice<T> → [T]`),
 //! so the whole slice API works as usual. Methods whose result is guaranteed by
 //! non-emptiness, such as [`first`](NonEmptySlice::first) and
-//! [`len`](NonEmptySlice::len), return values instead of `Option`s.
+//! [`last`](NonEmptySlice::last), return values instead of `Option`s.
+//!
+//! Methods with std names return std types (`as_slice` gives `&[T]`, `len` a
+//! `usize`), and methods prefixed `ne_` return the non-empty types
+//! ([`ne_len`](NonEmptySlice::ne_len), [`ne_iter`](NonEmptySlice::ne_iter),
+//! `as_ne_slice`, `into_ne_vec`, ...).
 //!
 //! ```
 //! use neverempty::NonEmptySlice;

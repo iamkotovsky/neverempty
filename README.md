@@ -16,13 +16,20 @@ Both deref to the standard types (`NonEmptyVec<T> → NonEmptySlice<T> → [T]`)
 so the whole slice API works as usual. Methods whose result is guaranteed by
 non-emptiness return values instead of `Option`s.
 
+Methods with std names return std types, so existing `Vec` and slice code
+keeps compiling: `as_slice()` gives `&[T]`, `into_vec()` a `Vec<T>`, `len()`
+a `usize`. Methods prefixed `ne_` return the non-empty types instead:
+`as_ne_slice()`, `into_ne_vec()`, `into_ne_boxed_slice()`, `ne_iter()`,
+`ne_len()`.
+
 ```rust
 use neverempty::{NonEmptySlice, NonEmptyVec, ne_vec};
 
 let mut v = ne_vec![3, 1, 2];
 v.sort();                       // from `[T]`
 assert_eq!(*v.first(), 1);      // `&T`, not `Option<&T>`
-assert_eq!(v.len().get(), 3);   // `NonZero<usize>`
+assert_eq!(v.len(), 3);         // `usize`, like `Vec`
+assert_eq!(6 / v.ne_len(), 2);  // `NonZero<usize>`: no division-by-zero check
 
 // Shrinking never removes the last element.
 assert_eq!(v.pop(), Some(3));
@@ -39,7 +46,7 @@ assert!(NonEmptyVec::<i32>::try_from(Vec::new()).is_err());
 
 // Smart pointers, for data that won't grow or is shared.
 use std::rc::Rc;
-let boxed: Box<NonEmptySlice<i32>> = ne_vec![1, 2].into_boxed_slice();
+let boxed: Box<NonEmptySlice<i32>> = ne_vec![1, 2].into_ne_boxed_slice();
 let shared: Rc<NonEmptySlice<i32>> = boxed.into();
 assert_eq!(*Rc::clone(&shared).first(), 1);
 
