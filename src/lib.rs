@@ -23,7 +23,11 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
+#[cfg(feature = "alloc")]
+mod boxed;
 mod error;
+#[cfg(feature = "alloc")]
+mod rc;
 mod slice;
 #[cfg(feature = "alloc")]
 mod vec;
