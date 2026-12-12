@@ -157,6 +157,32 @@ mod tests {
     use std::string::{String, ToString};
     use std::vec::Vec;
 
+    /// Zero-sized types don't allocate, so `into_raw` gives a dangling
+    /// pointer. Under Miri this checks every cast and drop handles that.
+    #[test]
+    fn zero_sized_types() {
+        use std::rc::Rc;
+
+        let v: NonEmptyVec<()> = ne_vec![(), (), ()];
+        let b = v.clone().into_ne_boxed_slice();
+        let b2 = b.clone();
+        let back = NonEmptySlice::from_boxed_slice(b2.into_boxed_slice()).unwrap();
+        let from_array: Box<NonEmptySlice<()>> = Box::new([(), ()]).into();
+        let rc: Rc<NonEmptySlice<()>> = v.into();
+        let rc2 = NonEmptySlice::from_rc(Rc::clone(&rc).into_rc_slice()).unwrap();
+        assert_eq!((b.len(), back.len(), from_array.len(), rc2.len()), (3, 3, 2, 3));
+
+        #[cfg(target_has_atomic = "ptr")]
+        {
+            use std::sync::Arc;
+            let arc: Arc<NonEmptySlice<()>> = back.into_ne_vec().into();
+            let collected: Box<NonEmptySlice<()>> = arc.ne_iter().copied().collect();
+            assert_eq!(collected.len(), 3);
+        }
+
+        assert_eq!(b.into_iter().count(), 3);
+    }
+
     #[test]
     fn from_vec_and_back() {
         let b = ne_vec![1, 2, 3].into_ne_boxed_slice();
