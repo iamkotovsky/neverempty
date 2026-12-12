@@ -42,6 +42,43 @@ impl<T> NonEmptyVec<T> {
         Self(alloc::vec![first])
     }
 
+    /// Creates a vector from a first element and any number of others.
+    ///
+    /// This is the infallible way to build from an iterator: the type of
+    /// `first` proves there is at least one element.
+    ///
+    /// ```
+    /// use neverempty::NonEmptyVec;
+    ///
+    /// let v = NonEmptyVec::from_first_and_rest(0, 1..=3);
+    /// assert_eq!(v, [0, 1, 2, 3]);
+    /// ```
+    pub fn from_first_and_rest(first: T, rest: impl IntoIterator<Item = T>) -> Self {
+        let rest = rest.into_iter();
+        let mut vec = Vec::with_capacity(rest.size_hint().0.saturating_add(1));
+        vec.push(first);
+        vec.extend(rest);
+        Self(vec)
+    }
+
+    /// Collects an iterator, or returns `None` if it yields nothing.
+    ///
+    /// `FromIterator` can't be implemented, because `collect` has no way to
+    /// fail.
+    ///
+    /// ```
+    /// use neverempty::NonEmptyVec;
+    ///
+    /// let evens = NonEmptyVec::try_from_iter((1..=4).filter(|n| n % 2 == 0));
+    /// assert_eq!(evens.unwrap(), [2, 4]);
+    /// assert!(NonEmptyVec::try_from_iter((1..=4).filter(|n| *n > 10)).is_none());
+    /// ```
+    pub fn try_from_iter(iter: impl IntoIterator<Item = T>) -> Option<Self> {
+        let mut iter = iter.into_iter();
+        let first = iter.next()?;
+        Some(Self::from_first_and_rest(first, iter))
+    }
+
     /// Returns `None` if `vec` is empty.
     pub fn from_vec(vec: Vec<T>) -> Option<Self> {
         if vec.is_empty() { None } else { Some(Self(vec)) }
