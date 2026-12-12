@@ -216,29 +216,12 @@ impl<'a, T> IntoIterator for &'a mut NonEmptySlice<T> {
 }
 
 // The remaining traits delegate to `[T]`, so a `NonEmptySlice` formats,
-// compares and hashes exactly like the slice it wraps.
+// compares and hashes exactly like the slice it wraps. `PartialEq` is in
+// `eq.rs`.
 
 impl<T: fmt::Debug> fmt::Debug for NonEmptySlice<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)
-    }
-}
-
-impl<T: PartialEq<U>, U> PartialEq<NonEmptySlice<U>> for NonEmptySlice<T> {
-    fn eq(&self, other: &NonEmptySlice<U>) -> bool {
-        self.0 == other.0
-    }
-}
-
-impl<T: PartialEq<U>, U> PartialEq<[U]> for NonEmptySlice<T> {
-    fn eq(&self, other: &[U]) -> bool {
-        self.0 == *other
-    }
-}
-
-impl<T: PartialEq<U>, U> PartialEq<NonEmptySlice<U>> for [T] {
-    fn eq(&self, other: &NonEmptySlice<U>) -> bool {
-        *self == other.0
     }
 }
 

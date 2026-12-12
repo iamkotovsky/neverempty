@@ -30,7 +30,10 @@ use crate::{EmptyError, NonEmptySlice};
 // `unsafe`, so every method that can shrink the vector is part of the safety
 // boundary. The field must stay private and the inner `Vec` must never be
 // handed out mutably.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+//
+// `PartialEq` is implemented in `eq.rs`, generically over the element type,
+// which a derive can't do.
+#[derive(Clone, Eq, PartialOrd, Ord, Hash)]
 pub struct NonEmptyVec<T>(Vec<T>);
 
 impl<T> NonEmptyVec<T> {
@@ -304,18 +307,6 @@ impl<T> From<NonEmptyVec<T>> for Vec<T> {
 impl<T: fmt::Debug> fmt::Debug for NonEmptyVec<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)
-    }
-}
-
-impl<T: PartialEq<U>, U> PartialEq<[U]> for NonEmptyVec<T> {
-    fn eq(&self, other: &[U]) -> bool {
-        self.0 == *other
-    }
-}
-
-impl<T: PartialEq<U>, U> PartialEq<Vec<U>> for NonEmptyVec<T> {
-    fn eq(&self, other: &Vec<U>) -> bool {
-        self.0 == *other
     }
 }
 

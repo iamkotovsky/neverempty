@@ -25,6 +25,7 @@ extern crate alloc;
 
 #[cfg(feature = "alloc")]
 mod boxed;
+mod eq;
 mod error;
 #[cfg(feature = "alloc")]
 mod rc;
