@@ -27,6 +27,7 @@ extern crate alloc;
 mod boxed;
 mod eq;
 mod error;
+mod iter;
 #[cfg(feature = "alloc")]
 mod rc;
 mod slice;
@@ -34,6 +35,7 @@ mod slice;
 mod vec;
 
 pub use error::EmptyError;
+pub use iter::{FromNonEmptyIterator, NonEmptyIter};
 pub use slice::NonEmptySlice;
 #[cfg(feature = "alloc")]
 pub use vec::NonEmptyVec;

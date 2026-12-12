@@ -9,6 +9,8 @@ Collections that are guaranteed to contain at least one element.
 - `NonEmptySlice<T>`: an unsized slice type, used as `&NonEmptySlice<T>` just like `&[T]`.
 - `NonEmptyVec<T>`: an owned, growable vector.
 - `Box`, `Rc` and `Arc` of `NonEmptySlice<T>`: owned or shared fixed-size data.
+- `NonEmptyIter<I>`: an iterator that yields at least one item, for `map`,
+  `zip`, `max`, `reduce` and `collect` without losing the guarantee.
 
 Both deref to the standard types (`NonEmptyVec<T> → NonEmptySlice<T> → [T]`),
 so the whole slice API works as usual. Methods whose result is guaranteed by
@@ -40,6 +42,12 @@ use std::rc::Rc;
 let boxed: Box<NonEmptySlice<i32>> = ne_vec![1, 2].into_boxed_slice();
 let shared: Rc<NonEmptySlice<i32>> = boxed.into();
 assert_eq!(*Rc::clone(&shared).first(), 1);
+
+// Transform without losing the guarantee.
+let names = ne_vec!["ann".to_string(), "bo".to_string()];
+let lens: NonEmptyVec<usize> = names.ne_iter().map(String::len).collect();
+let longest: &String = names.ne_iter().max_by_key(|s| s.len()); // no `Option`
+assert_eq!((lens, longest.as_str()), (ne_vec![3, 2], "ann"));
 ```
 
 ## Features
@@ -59,8 +67,16 @@ assert_eq!(*Rc::clone(&shared).first(), 1);
   `Clone` and iterable by value. `Rc` and `Arc` convert to and from
   `Rc<[T]>`/`Arc<[T]>` with `from_rc`/`into_rc_slice` (and the `Arc`
   equivalents), keeping the allocation and reference counts.
-- **`no_std`.** `NonEmptySlice` needs only `core`. `NonEmptyVec` and the smart
-  pointers need `alloc`.
+- **Non-empty iterators.** `ne_iter()`, `ne_iter_mut()` and `into_ne_iter()`
+  return a `NonEmptyIter`, which offers only the adapters that keep at least
+  one item (`map`, `enumerate`, `zip`, `chain`, `rev`, ...), consumers without
+  `Option` (`max`, `min`, `reduce`, `last`, `count`, ...) and `collect` into
+  `NonEmptyVec` or a smart pointer. It deliberately isn't an `Iterator`, since
+  `next` could empty it; `into_inner()` gives the std iterator back for
+  `filter` and friends. For the common case, `NonEmptyVec::map` and
+  `NonEmptySlice::map` are shortcuts.
+- **`no_std`.** `NonEmptySlice` and `NonEmptyIter` need only `core`.
+  `NonEmptyVec`, the smart pointers and `collect` need `alloc`.
 - **Tested under [Miri](https://github.com/rust-lang/miri).**
 
 ## Cargo features
