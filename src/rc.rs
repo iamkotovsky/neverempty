@@ -18,7 +18,8 @@ use crate::{NonEmptySlice, NonEmptyVec};
 macro_rules! impl_shared {
     ($Ptr:ident, $from:ident, $from_unchecked:ident, $into_plain:ident) => {
         impl<T> NonEmptySlice<T> {
-            /// Returns `None` if `ptr` is empty. The allocation is reused, not copied.
+            /// Converts a shared slice pointer, or returns `None` if it is empty.
+            /// The allocation and the reference counts are kept.
             pub fn $from(ptr: $Ptr<[T]>) -> Option<$Ptr<Self>> {
                 if ptr.is_empty() {
                     None

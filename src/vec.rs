@@ -79,11 +79,13 @@ impl<T> NonEmptyVec<T> {
         Some(Self::from_first_and_rest(first, iter))
     }
 
-    /// Returns `None` if `vec` is empty.
+    /// Wraps `vec`, or returns `None` if it is empty. Free: no copy.
     pub fn from_vec(vec: Vec<T>) -> Option<Self> {
         if vec.is_empty() { None } else { Some(Self(vec)) }
     }
 
+    /// Wraps `vec` without checking.
+    ///
     /// # Safety
     ///
     /// `vec` must not be empty.
@@ -123,28 +125,38 @@ impl<T> NonEmptyVec<T> {
         &self.0
     }
 
+    /// Converts into a plain `Vec`, forgetting the guarantee. Free: no copy.
     pub fn into_vec(self) -> Vec<T> {
         self.0
     }
 
+    /// Returns how many elements fit without reallocating, like
+    /// [`Vec::capacity`].
     pub fn capacity(&self) -> usize {
         self.0.capacity()
     }
 
+    /// Reserves room for at least `additional` more elements, like
+    /// [`Vec::reserve`].
     pub fn reserve(&mut self, additional: usize) {
         self.0.reserve(additional);
     }
 
+    /// Shrinks the capacity as close to the length as possible, like
+    /// [`Vec::shrink_to_fit`].
     pub fn shrink_to_fit(&mut self) {
         self.0.shrink_to_fit();
     }
 
     // Growing: always fine.
 
+    /// Appends an element to the end.
     pub fn push(&mut self, value: T) {
         self.0.push(value);
     }
 
+    /// Inserts an element at `index`, shifting the later ones to the right.
+    ///
     /// # Panics
     ///
     /// Panics if `index > len`.
@@ -152,10 +164,12 @@ impl<T> NonEmptyVec<T> {
         self.0.insert(index, value);
     }
 
+    /// Moves all elements of `other` to the end, leaving `other` empty.
     pub fn append(&mut self, other: &mut Vec<T>) {
         self.0.append(other);
     }
 
+    /// Clones and appends all elements of `other`.
     pub fn extend_from_slice(&mut self, other: &[T])
     where
         T: Clone,
@@ -213,6 +227,8 @@ impl<T> NonEmptyVec<T> {
 
     // Deduplication always keeps at least one element.
 
+    /// Removes consecutive equal elements, like [`Vec::dedup`]. At least one
+    /// element always remains.
     pub fn dedup(&mut self)
     where
         T: PartialEq,
@@ -220,6 +236,8 @@ impl<T> NonEmptyVec<T> {
         self.0.dedup();
     }
 
+    /// Removes consecutive elements with equal keys, like
+    /// [`Vec::dedup_by_key`]. At least one element always remains.
     pub fn dedup_by_key<K: PartialEq>(&mut self, key: impl FnMut(&mut T) -> K) {
         self.0.dedup_by_key(key);
     }

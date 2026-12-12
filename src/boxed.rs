@@ -4,7 +4,8 @@ use alloc::vec::{self, Vec};
 use crate::{EmptyError, NonEmptySlice, NonEmptyVec};
 
 impl<T> NonEmptySlice<T> {
-    /// Returns `None` if `boxed` is empty. The allocation is reused, not copied.
+    /// Converts a boxed slice, or returns `None` if it is empty. The
+    /// allocation is reused, not copied.
     pub fn from_boxed_slice(boxed: Box<[T]>) -> Option<Box<Self>> {
         if boxed.is_empty() {
             None
@@ -14,6 +15,8 @@ impl<T> NonEmptySlice<T> {
         }
     }
 
+    /// Converts a boxed slice without checking. The allocation is reused.
+    ///
     /// # Safety
     ///
     /// `boxed` must not be empty.

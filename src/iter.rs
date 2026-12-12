@@ -57,10 +57,12 @@ impl<I: Iterator> NonEmptyIter<I> {
 
     // Adapters that keep at least one item.
 
+    /// Like [`Iterator::map`]: one output per input, so still non-empty.
     pub fn map<B, F: FnMut(I::Item) -> B>(self, f: F) -> NonEmptyIter<Map<I, F>> {
         NonEmptyIter(self.0.map(f))
     }
 
+    /// Like [`Iterator::enumerate`]: pairs each item with its index.
     pub fn enumerate(self) -> NonEmptyIter<Enumerate<I>> {
         NonEmptyIter(self.0.enumerate())
     }
@@ -78,10 +80,12 @@ impl<I: Iterator> NonEmptyIter<I> {
         NonEmptyIter(self.0.chain(other))
     }
 
+    /// Like [`Iterator::inspect`]: calls `f` on each item as it passes.
     pub fn inspect<F: FnMut(&I::Item)>(self, f: F) -> NonEmptyIter<Inspect<I, F>> {
         NonEmptyIter(self.0.inspect(f))
     }
 
+    /// Like [`Iterator::copied`]: turns `&T` items into `T`.
     pub fn copied<'a, T: Copy + 'a>(self) -> NonEmptyIter<Copied<I>>
     where
         I: Iterator<Item = &'a T>,
@@ -89,6 +93,7 @@ impl<I: Iterator> NonEmptyIter<I> {
         NonEmptyIter(self.0.copied())
     }
 
+    /// Like [`Iterator::cloned`]: turns `&T` items into `T` by cloning.
     pub fn cloned<'a, T: Clone + 'a>(self) -> NonEmptyIter<Cloned<I>>
     where
         I: Iterator<Item = &'a T>,
@@ -96,6 +101,7 @@ impl<I: Iterator> NonEmptyIter<I> {
         NonEmptyIter(self.0.cloned())
     }
 
+    /// Like [`Iterator::rev`]: yields the items in reverse order.
     pub fn rev(self) -> NonEmptyIter<Rev<I>>
     where
         I: DoubleEndedIterator,
@@ -111,18 +117,22 @@ impl<I: Iterator> NonEmptyIter<I> {
         (first, self.0)
     }
 
+    /// Returns the first item, consuming the iterator.
     pub fn first(self) -> I::Item {
         self.split_first().0
     }
 
+    /// Like [`Iterator::last`], without the `Option`.
     pub fn last(self) -> I::Item {
         self.0.last().expect(BROKEN)
     }
 
+    /// Like [`Iterator::count`], but returns a [`NonZero`].
     pub fn count(self) -> NonZero<usize> {
         NonZero::new(self.0.count()).expect(BROKEN)
     }
 
+    /// Like [`Iterator::max`], without the `Option`.
     pub fn max(self) -> I::Item
     where
         I::Item: Ord,
@@ -130,6 +140,7 @@ impl<I: Iterator> NonEmptyIter<I> {
         self.0.max().expect(BROKEN)
     }
 
+    /// Like [`Iterator::min`], without the `Option`.
     pub fn min(self) -> I::Item
     where
         I::Item: Ord,
@@ -137,18 +148,22 @@ impl<I: Iterator> NonEmptyIter<I> {
         self.0.min().expect(BROKEN)
     }
 
+    /// Like [`Iterator::max_by_key`], without the `Option`.
     pub fn max_by_key<B: Ord, F: FnMut(&I::Item) -> B>(self, f: F) -> I::Item {
         self.0.max_by_key(f).expect(BROKEN)
     }
 
+    /// Like [`Iterator::min_by_key`], without the `Option`.
     pub fn min_by_key<B: Ord, F: FnMut(&I::Item) -> B>(self, f: F) -> I::Item {
         self.0.min_by_key(f).expect(BROKEN)
     }
 
+    /// Like [`Iterator::max_by`], without the `Option`.
     pub fn max_by<F: FnMut(&I::Item, &I::Item) -> Ordering>(self, compare: F) -> I::Item {
         self.0.max_by(compare).expect(BROKEN)
     }
 
+    /// Like [`Iterator::min_by`], without the `Option`.
     pub fn min_by<F: FnMut(&I::Item, &I::Item) -> Ordering>(self, compare: F) -> I::Item {
         self.0.min_by(compare).expect(BROKEN)
     }
@@ -180,6 +195,7 @@ impl<I: Iterator> IntoIterator for NonEmptyIter<I> {
 /// Conversion from a [`NonEmptyIter`], the non-empty counterpart of
 /// [`FromIterator`]. Used by [`NonEmptyIter::collect`].
 pub trait FromNonEmptyIterator<T>: Sized {
+    /// Creates a value from a non-empty iterator.
     fn from_ne_iter<I: Iterator<Item = T>>(iter: NonEmptyIter<I>) -> Self;
 }
 

@@ -40,7 +40,7 @@ use crate::EmptyError;
 pub struct NonEmptySlice<T>([T]);
 
 impl<T> NonEmptySlice<T> {
-    /// Returns `None` if `slice` is empty.
+    /// Views `slice` as a non-empty slice, or returns `None` if it is empty.
     pub const fn new(slice: &[T]) -> Option<&Self> {
         if slice.is_empty() {
             None
@@ -50,7 +50,8 @@ impl<T> NonEmptySlice<T> {
         }
     }
 
-    /// Returns `None` if `slice` is empty.
+    /// Views `slice` as a mutable non-empty slice, or returns `None` if it
+    /// is empty.
     pub const fn new_mut(slice: &mut [T]) -> Option<&mut Self> {
         if slice.is_empty() {
             None
@@ -60,6 +61,8 @@ impl<T> NonEmptySlice<T> {
         }
     }
 
+    /// Views `slice` as a non-empty slice without checking.
+    ///
     /// # Safety
     ///
     /// `slice` must not be empty.
@@ -71,6 +74,8 @@ impl<T> NonEmptySlice<T> {
         unsafe { &*(slice as *const [T] as *const Self) }
     }
 
+    /// Views `slice` as a mutable non-empty slice without checking.
+    ///
     /// # Safety
     ///
     /// `slice` must not be empty.
@@ -93,10 +98,13 @@ impl<T> NonEmptySlice<T> {
         unsafe { Self::new_mut_unchecked(slice::from_mut(value)) }
     }
 
+    /// Returns the elements as a plain slice.
     pub const fn as_slice(&self) -> &[T] {
         &self.0
     }
 
+    /// Returns the elements as a plain mutable slice. It can change elements
+    /// but not the length, so the guarantee is safe.
     pub const fn as_mut_slice(&mut self) -> &mut [T] {
         &mut self.0
     }
@@ -111,22 +119,28 @@ impl<T> NonEmptySlice<T> {
         unsafe { NonZero::new_unchecked(self.0.len()) }
     }
 
+    /// Returns the first element. Unlike `[T]::first`, there is no `Option`.
     pub const fn first(&self) -> &T {
         self.split_first().0
     }
 
+    /// Returns the first element mutably, without an `Option`.
     pub const fn first_mut(&mut self) -> &mut T {
         self.split_first_mut().0
     }
 
+    /// Returns the last element. Unlike `[T]::last`, there is no `Option`.
     pub const fn last(&self) -> &T {
         self.split_last().0
     }
 
+    /// Returns the last element mutably, without an `Option`.
     pub const fn last_mut(&mut self) -> &mut T {
         self.split_last_mut().0
     }
 
+    /// Returns the first element and the rest, which may be empty. Unlike
+    /// `[T]::split_first`, there is no `Option`.
     pub const fn split_first(&self) -> (&T, &[T]) {
         match &self.0 {
             [first, rest @ ..] => (first, rest),
@@ -135,6 +149,7 @@ impl<T> NonEmptySlice<T> {
         }
     }
 
+    /// Returns the first element and the rest mutably, without an `Option`.
     pub const fn split_first_mut(&mut self) -> (&mut T, &mut [T]) {
         match &mut self.0 {
             [first, rest @ ..] => (first, rest),
@@ -143,6 +158,8 @@ impl<T> NonEmptySlice<T> {
         }
     }
 
+    /// Returns the last element and the rest, which may be empty. Unlike
+    /// `[T]::split_last`, there is no `Option`.
     pub const fn split_last(&self) -> (&T, &[T]) {
         match &self.0 {
             [rest @ .., last] => (last, rest),
@@ -151,6 +168,7 @@ impl<T> NonEmptySlice<T> {
         }
     }
 
+    /// Returns the last element and the rest mutably, without an `Option`.
     pub const fn split_last_mut(&mut self) -> (&mut T, &mut [T]) {
         match &mut self.0 {
             [rest @ .., last] => (last, rest),
