@@ -170,7 +170,10 @@ mod tests {
         let from_array: Box<NonEmptySlice<()>> = Box::new([(), ()]).into();
         let rc: Rc<NonEmptySlice<()>> = v.into();
         let rc2 = NonEmptySlice::from_rc(Rc::clone(&rc).into_rc_slice()).unwrap();
-        assert_eq!((b.len(), back.len(), from_array.len(), rc2.len()), (3, 3, 2, 3));
+        assert_eq!(
+            (b.len(), back.len(), from_array.len(), rc2.len()),
+            (3, 3, 2, 3)
+        );
 
         #[cfg(target_has_atomic = "ptr")]
         {

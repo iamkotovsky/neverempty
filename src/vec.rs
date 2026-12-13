@@ -81,7 +81,11 @@ impl<T> NonEmptyVec<T> {
 
     /// Wraps `vec`, or returns `None` if it is empty. Free: no copy.
     pub fn from_vec(vec: Vec<T>) -> Option<Self> {
-        if vec.is_empty() { None } else { Some(Self(vec)) }
+        if vec.is_empty() {
+            None
+        } else {
+            Some(Self(vec))
+        }
     }
 
     /// Wraps `vec` without checking.
@@ -194,8 +198,15 @@ impl<T> NonEmptyVec<T> {
     /// Panics if `index >= len`.
     pub fn remove(&mut self, index: usize) -> Option<T> {
         let len = self.0.len();
-        assert!(index < len, "removal index (is {index}) should be < len (is {len})");
-        if len > 1 { Some(self.0.remove(index)) } else { None }
+        assert!(
+            index < len,
+            "removal index (is {index}) should be < len (is {len})"
+        );
+        if len > 1 {
+            Some(self.0.remove(index))
+        } else {
+            None
+        }
     }
 
     /// Like [`remove`](Self::remove), but O(1): the last element takes the
@@ -206,8 +217,15 @@ impl<T> NonEmptyVec<T> {
     /// Panics if `index >= len`.
     pub fn swap_remove(&mut self, index: usize) -> Option<T> {
         let len = self.0.len();
-        assert!(index < len, "swap_remove index (is {index}) should be < len (is {len})");
-        if len > 1 { Some(self.0.swap_remove(index)) } else { None }
+        assert!(
+            index < len,
+            "swap_remove index (is {index}) should be < len (is {len})"
+        );
+        if len > 1 {
+            Some(self.0.swap_remove(index))
+        } else {
+            None
+        }
     }
 
     /// Shortens the vector to `len` elements. The `NonZero` type makes
@@ -351,7 +369,9 @@ impl<T: Clone> TryFrom<&[T]> for NonEmptyVec<T> {
     type Error = EmptyError;
 
     fn try_from(slice: &[T]) -> Result<Self, EmptyError> {
-        NonEmptySlice::new(slice).map(ToOwned::to_owned).ok_or(EmptyError)
+        NonEmptySlice::new(slice)
+            .map(ToOwned::to_owned)
+            .ok_or(EmptyError)
     }
 }
 

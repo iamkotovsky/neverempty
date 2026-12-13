@@ -102,7 +102,11 @@ mod tests {
         let other = Rc::clone(&plain);
         let ne = NonEmptySlice::from_rc(plain).unwrap();
         assert_eq!(ne.as_ptr(), other.as_ptr());
-        assert_eq!(Rc::strong_count(&other), 2, "the counts must survive the cast");
+        assert_eq!(
+            Rc::strong_count(&other),
+            2,
+            "the counts must survive the cast"
+        );
     }
 
     #[test]
@@ -118,7 +122,9 @@ mod tests {
     fn arc_across_threads() {
         let arc: Arc<NonEmptySlice<i32>> = ne_vec![1, 2, 3].into();
         let worker = Arc::clone(&arc);
-        let sum = std::thread::spawn(move || worker.iter().sum::<i32>()).join().unwrap();
+        let sum = std::thread::spawn(move || worker.iter().sum::<i32>())
+            .join()
+            .unwrap();
         assert_eq!(sum, 6);
         assert_eq!(Arc::strong_count(&arc), 1);
 

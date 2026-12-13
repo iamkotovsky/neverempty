@@ -348,7 +348,10 @@ mod tests {
             sum += n;
         }
         assert_eq!(sum, 6);
-        assert_eq!(slice().ne_iter().into_inner().filter(|n| **n > 1).count(), 2);
+        assert_eq!(
+            slice().ne_iter().into_inner().filter(|n| **n > 1).count(),
+            2
+        );
     }
 
     #[test]

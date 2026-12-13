@@ -5,15 +5,15 @@
 #[cfg(feature = "alloc")]
 use alloc::vec::Vec;
 
+use crate::NonEmptySlice;
 #[cfg(feature = "alloc")]
 use crate::NonEmptyVec;
-use crate::NonEmptySlice;
 
 /// Implements `Lhs == Rhs`, where `Lhs` holds `T` and `Rhs` holds `U`, by
-/// comparing both sides as slices. Extra generic parameters go in brackets.
+/// comparing both sides as slices. Extra generic parameters go after a `;`.
 macro_rules! impl_slice_eq {
-    ([$($generics:tt)*] $Lhs:ty, $Rhs:ty) => {
-        impl<T: PartialEq<U>, U, $($generics)*> PartialEq<$Rhs> for $Lhs {
+    ($Lhs:ty, $Rhs:ty $(; $($generics:tt)*)?) => {
+        impl<T: PartialEq<U>, U, $($($generics)*)?> PartialEq<$Rhs> for $Lhs {
             fn eq(&self, other: &$Rhs) -> bool {
                 AsRef::<[T]>::as_ref(self) == AsRef::<[U]>::as_ref(other)
             }
@@ -21,27 +21,27 @@ macro_rules! impl_slice_eq {
     };
 }
 
-impl_slice_eq!([] NonEmptySlice<T>, NonEmptySlice<U>);
-impl_slice_eq!([] NonEmptySlice<T>, [U]);
-impl_slice_eq!([] [T], NonEmptySlice<U>);
-impl_slice_eq!([const N: usize] NonEmptySlice<T>, [U; N]);
-impl_slice_eq!([const N: usize] [T; N], NonEmptySlice<U>);
+impl_slice_eq!(NonEmptySlice<T>, NonEmptySlice<U>);
+impl_slice_eq!(NonEmptySlice<T>, [U]);
+impl_slice_eq!([T], NonEmptySlice<U>);
+impl_slice_eq!(NonEmptySlice<T>, [U; N]; const N: usize);
+impl_slice_eq!([T; N], NonEmptySlice<U>; const N: usize);
 
 #[cfg(feature = "alloc")]
 mod alloc_impls {
     use super::*;
 
-    impl_slice_eq!([] NonEmptyVec<T>, NonEmptyVec<U>);
-    impl_slice_eq!([] NonEmptyVec<T>, NonEmptySlice<U>);
-    impl_slice_eq!([] NonEmptySlice<T>, NonEmptyVec<U>);
-    impl_slice_eq!([] NonEmptyVec<T>, [U]);
-    impl_slice_eq!([] [T], NonEmptyVec<U>);
-    impl_slice_eq!([const N: usize] NonEmptyVec<T>, [U; N]);
-    impl_slice_eq!([const N: usize] [T; N], NonEmptyVec<U>);
-    impl_slice_eq!([] NonEmptyVec<T>, Vec<U>);
-    impl_slice_eq!([] Vec<T>, NonEmptyVec<U>);
-    impl_slice_eq!([] NonEmptySlice<T>, Vec<U>);
-    impl_slice_eq!([] Vec<T>, NonEmptySlice<U>);
+    impl_slice_eq!(NonEmptyVec<T>, NonEmptyVec<U>);
+    impl_slice_eq!(NonEmptyVec<T>, NonEmptySlice<U>);
+    impl_slice_eq!(NonEmptySlice<T>, NonEmptyVec<U>);
+    impl_slice_eq!(NonEmptyVec<T>, [U]);
+    impl_slice_eq!([T], NonEmptyVec<U>);
+    impl_slice_eq!(NonEmptyVec<T>, [U; N]; const N: usize);
+    impl_slice_eq!([T; N], NonEmptyVec<U>; const N: usize);
+    impl_slice_eq!(NonEmptyVec<T>, Vec<U>);
+    impl_slice_eq!(Vec<T>, NonEmptyVec<U>);
+    impl_slice_eq!(NonEmptySlice<T>, Vec<U>);
+    impl_slice_eq!(Vec<T>, NonEmptySlice<U>);
 }
 
 #[cfg(test)]
