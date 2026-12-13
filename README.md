@@ -1,5 +1,6 @@
 # neverempty
 
+[![CI](https://github.com/iamkotovsky/neverempty/actions/workflows/ci.yml/badge.svg)](https://github.com/iamkotovsky/neverempty/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/neverempty.svg)](https://crates.io/crates/neverempty)
 [![docs.rs](https://img.shields.io/docsrs/neverempty)](https://docs.rs/neverempty)
 [![license](https://img.shields.io/crates/l/neverempty.svg)](#license)
